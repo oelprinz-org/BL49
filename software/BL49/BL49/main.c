@@ -93,7 +93,9 @@ int main(void)
 
 	sensor_update_status();
 	
-	can_network_init(1);
+	#if USE_CAN
+		can_network_init(1);
+	#endif
 	
 	init_1ms_timer();
 	wdt_enable(WDTO_250MS);
@@ -124,7 +126,9 @@ int main(void)
 				dac_setValue(0);
 			}
 			
-			can_send_aem_message(sensor1);
+			#if CAN_PROTOCOL == CAN_PROTOCOL_AEMNET
+				can_send_aem_message(sensor1);
+			#endif
 		}
 		
 		if (bit_check(TIMER_TASKS, BIT_TIMER_100ms))
@@ -190,7 +194,9 @@ int main(void)
 		{
 			bit_clear(TIMER_TASKS, BIT_TIMER_250ms);
 			
-			can_send_debug_message(sensor1.Ur_ref_raw, adcValue, pid, sensor1.Signature, sensor1.diagRegister);
+			#if CAN_DEBUG
+				can_send_debug_message(sensor1.Ur_ref_raw, adcValue, pid, sensor1.Signature, sensor1.diagRegister);
+			#endif
 			
 			if (sensor_enabled() && sensor1.SensorStatus == WARMING_UP && sensor1.SystemVoltageOK && sensor1.SensorFaultState == OK)
 			{

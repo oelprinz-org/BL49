@@ -42,6 +42,28 @@
 #define RPM_OFF_TIME		300		// 300 x 10ms = 3s
 #define RPM_TIMEOUT			100		// 100 x 10ms = 1s
 
+// ---- CAN output ----
+#define CAN_PROTOCOL_NONE		0
+#define CAN_PROTOCOL_AEMNET		1
+
+#define CAN_PROTOCOL			CAN_PROTOCOL_AEMNET
+#define CAN_AEMNET_ID			0x180	// 29 bit ID, 0x180..0x18F
+
+#define CAN_DEBUG				1		// debug message every 250ms
+#define CAN_DEBUG_ID			0x200	// 29 bit ID
+
+// ---- derived values and checks, do not edit ----
+#define USE_CAN_TX		(CAN_PROTOCOL != CAN_PROTOCOL_NONE || CAN_DEBUG)
+#define USE_CAN			(START_BY_CAN || USE_CAN_TX)
+
+#if CAN_PROTOCOL != CAN_PROTOCOL_NONE && CAN_PROTOCOL != CAN_PROTOCOL_AEMNET
+#error "config.h: unknown CAN_PROTOCOL"
+#endif
+
+#if CAN_PROTOCOL == CAN_PROTOCOL_AEMNET && (CAN_AEMNET_ID < 0x180 || CAN_AEMNET_ID > 0x18F)
+#error "config.h: CAN_AEMNET_ID must be 0x180..0x18F"
+#endif
+
 #if !START_BY_IN1 && !START_BY_CAN
 #error "config.h: no activation source selected"
 #endif

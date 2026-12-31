@@ -102,6 +102,7 @@ bool can_engine_running (void)
 }
 #endif
 
+#if USE_CAN_TX
 static void can_send (st_cmd_t *message)
 {
 	uint8_t start = (uint8_t) ms_counter;
@@ -120,7 +121,9 @@ static void can_send (st_cmd_t *message)
 		}
 	}
 }
+#endif
 
+#if CAN_PROTOCOL == CAN_PROTOCOL_AEMNET
 void can_send_aem_message(tSensor sensor)
 {
 	st_cmd_t aem_message;
@@ -129,7 +132,7 @@ void can_send_aem_message(tSensor sensor)
 	T_BYTE6_AEM byte6;
 	T_BYTE7_AEM byte7;	
 	
-	aem_message.id.ext = 0x180;
+	aem_message.id.ext = CAN_AEMNET_ID;
 	aem_message.ctrl.ide = 1;
 	aem_message.ctrl.rtr = 0;
 	aem_message.dlc = 8;
@@ -161,11 +164,13 @@ void can_send_aem_message(tSensor sensor)
 	
 	can_send(&aem_message);
 }
+#endif
 
+#if CAN_DEBUG
 void can_send_debug_message(uint16_t ur_ref_raw, uint16_t ur_raw, uint8_t pid, uint8_t signature, uint8_t diagRegister)
 {
 	st_cmd_t debug_message;
-	debug_message.id.ext = 0x200;
+	debug_message.id.ext = CAN_DEBUG_ID;
 	debug_message.ctrl.ide = 1;
 	debug_message.ctrl.rtr = 0;
 	debug_message.dlc = 7;
@@ -184,3 +189,4 @@ void can_send_debug_message(uint16_t ur_ref_raw, uint16_t ur_raw, uint8_t pid, u
 	
 	can_send(&debug_message);
 }
+#endif
