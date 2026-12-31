@@ -23,7 +23,10 @@
 // set mode:
 #define CJ125_WR_SRESET				0x5A40	/* Software-RESET of SPI and all registers */ 
 #define CJ125_WR_SRESET_END			0x5A00	/* Default value of init2 register */ 
-#define CJ125_WR_MODE_CAL			0x569D  /* Sets the first init register in calibration mode. */
+#define CJ125_WR_MODE_CAL			0x56DC  /* Sets the first init register in calibration mode, V8, pump current off. */
+#define CJ125_WR_MODE_V8_OFF		0x56C8	/* V=8, pump current off */
+#define CJ125_WR_IREF_20UA			0x5A02	/* pump current 20uA */
+#define CJ125_WR_IREF_OFF			0x5A00
 #define CJ125_WR_MODE_V8			0x5688  /* Sets the first init register in operation mode. V=8 amplification. */
 #define CJ125_WR_MODE_V17			0x5689  /* Sets the first init register in operation mode. V=17 amplification. */
 

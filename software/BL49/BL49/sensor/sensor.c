@@ -9,6 +9,9 @@
 #include "../board/board.h"
 #include "../helpers.h"
 
+#define FAULT_COUNT		3	// 3 x 100ms
+#define RECOVERY_COUNT	50	// 50 x 100ms
+
 // pump current and lambda values from Bosch datasheet
 // Ip * 1000
 // lambda * 1000
@@ -36,6 +39,7 @@ void sensor_init (tSensor *sensor, uint8_t amplification_factor)
 	sensor->Ua_ref = 0;
 	sensor->Ur = 0;
 	sensor->O2 = 0;
+	sensor->LambdaValid = false;
 	sensor->HeaterVoltage = 0;
 	sensor->diagRegister = 0;
 	sensor->SensorDetectedStatus = BOSCH_LSU49;
@@ -84,41 +88,50 @@ void heater_init (void)
 }
 
 void sensor_update_status (void)
-{	
-	sensor1.SystemVoltage = adc2voltage_millis(adc_read_battery()) * 5;
-	
-	sensor1.SystemVoltageOK = is_between(sensor1.SystemVoltage, 11000, 16500) ? true : false;
-	
-	if (cj125_readStatus(&sensor1.diagRegister) == COMMAND_VALID)
-	{
+{
+	static uint8_t faultCounter = 0;
+	static uint8_t okCounter = 0;
 
-		// check that everythingis okay...
-		if (sensor1.diagRegister == CJ125_DIAG_REG_STATUS_OK)
-		{
-			sensor1.SensorFaultState = OK;
-		}
-		else
-		{	
-			sensor1.SensorFaultState = FAULT;
-			// if not, check what's wrong.
-			// check the heater
-			switch ((sensor1.diagRegister >> 6)&CJ125_DIAG_MASK)
-			{
-				case 0:
-				case 2:
-					sensor1.SensorStatus = HEATER_SHORT_CIRCUIT;
-					break;
-				
-				case 1:
-					sensor1.SensorStatus = HEATER_OPEN_CIRCUIT;
-					break;
-			}
-		}
-	}
-	else
+	sensor1.SystemVoltage = adc2voltage_millis(adc_read_battery()) * 5;
+	sensor1.SystemVoltageOK = is_between(sensor1.SystemVoltage, 11000, 16500) ? true : false;
+
+	bool spiOk = (cj125_readStatus(&sensor1.diagRegister) == COMMAND_VALID);
+
+	if (spiOk && sensor1.diagRegister == CJ125_DIAG_REG_STATUS_OK)
 	{
-		sensor1.SensorStatus = ERROR;
-		sensor1.SensorFaultState = FAULT;
+		faultCounter = 0;
+
+		// fault is gone: restart after 5s without fault
+		if (sensor1.SensorFaultState == FAULT && ++okCounter >= RECOVERY_COUNT)
+		{
+			okCounter = 0;
+			sensor1.SensorFaultState = OK;
+			sensor1.SensorStatus = RESET;
+		}
+		return;
+	}
+
+	okCounter = 0;
+	if (faultCounter < FAULT_COUNT) faultCounter++;
+	if (faultCounter < FAULT_COUNT) return;
+
+	sensor1.SensorFaultState = FAULT;
+	sensor1.SensorStatus = ERROR;
+
+	// evaluate heater bits only if SPI is ok and supply is not too low
+	if (spiOk && sensor1.diagRegister != CJ125_DIAG_REG_STATUS_NOPOWER)
+	{
+		switch ((sensor1.diagRegister >> 6) & CJ125_DIAG_MASK)
+		{
+			case 0:
+			case 2:
+			sensor1.SensorStatus = HEATER_SHORT_CIRCUIT;
+			break;
+
+			case 1:
+			sensor1.SensorStatus = HEATER_OPEN_CIRCUIT;
+			break;
+		}
 	}
 }
 
@@ -266,6 +279,12 @@ void heater_setDuty (uint16_t duty)
 	}
 }
 
+void pid_reset (uint16_t measuredValue)
+{
+	pidController.iState = 0;
+	pidController.dState = (int16_t) measuredValue;	// avoids a huge D term on the first call
+}
+
 uint16_t calc_pid (uint16_t referenceValue, uint16_t measuredValue, bool inverted)
 {
 	float pTerm = 0, iTerm = 0, dTerm = 0;
@@ -280,7 +299,6 @@ uint16_t calc_pid (uint16_t referenceValue, uint16_t measuredValue, bool inverte
 	} else {
 		pTerm = pidController.pGain * error;
 	}
-	
 	
 	//Calculate the integral state
 	pidController.iState += error;
@@ -328,6 +346,7 @@ void sensor_shutdown (void)
 {
 	sensor1.SensorStatus = RESET;
 	sensor1.HeaterVoltage = 0;
+	cj125_pump_off();
 	heater_setVoltage(sensor1.HeaterVoltage);
 	sensor1.Ua = 0;
 	sensor1.Ur = 0;

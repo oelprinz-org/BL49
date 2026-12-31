@@ -16,8 +16,8 @@ void board_init (tBoard *board)
 	board->input2_state = LOW;
 	
 	// init the both inputs, in1 = pc6, in2 = pb4
-	DDRC  &= ~(1 << PINC6);
-	DDRB  &= ~(1 << PINB4);
+	DDRC &= ~(1 << PINC6);
+	DDRB &= ~(1 << PINB4);
 	
 	// activate internal pull-ups, since the inputs are "active low"
 	PORTC |= (1 << PINC6);
