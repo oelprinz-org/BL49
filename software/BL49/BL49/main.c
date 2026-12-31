@@ -9,6 +9,7 @@
 #include <avr/interrupt.h>
 #include <avr/wdt.h>
 
+#include "config.h"
 #include "helpers.h"
 #include "adc/adc.h"
 #include "dac/dac.h"
@@ -25,12 +26,20 @@ uint8_t warmupCounter = 0;
 uint8_t validCounter = 0;
 uint8_t lostCounter = 0;
 
+#if START_BY_CAN
 static bool engineRunning = false;
+#endif
 
-// enabled by IN1 or by a running engine
+// activation sources are selected in config.h
 static bool sensor_enabled (void)
 {
-	return isActive() || engineRunning;
+	#if START_BY_IN1
+	if (isActive()) return true;
+	#endif
+	#if START_BY_CAN
+	if (engineRunning) return true;
+	#endif
+	return false;
 }
 
 static bool calibrate_sensor (void)
@@ -95,7 +104,9 @@ int main(void)
 		{
 			bit_clear(TIMER_TASKS, BIT_TIMER_10ms);
 			wdt_reset();
+			#if START_BY_CAN
 			engineRunning = can_engine_running();
+			#endif
 			
 			if (sensor1.SensorStatus == RUN && sensor1.SystemVoltageOK == true && sensor1.SensorFaultState == OK)
 			{

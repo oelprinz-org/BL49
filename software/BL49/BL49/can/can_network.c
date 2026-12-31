@@ -5,21 +5,17 @@
  *  Author: Heinrich
  */ 
 
+#include "../config.h"
 #include "can_network.h"
 #include "../helpers.h"
 #include "../timer/timer.h"
 
 #define CAN_TX_TIMEOUT_MS	3
 
-#define RPM_CAN_ID		0x316	// E46 DME1, 11 bit ID
-#define RPM_ON			500		// rpm
-#define RPM_OFF			300		// rpm
-#define RPM_ON_TIME		200		// 200 x 10ms = 2s
-#define RPM_OFF_TIME	300		// 300 x 10ms = 3s
-#define RPM_TIMEOUT		100		// 100 x 10ms = 1s
-
+#if START_BY_CAN
 static uint8_t rpm_data[8];
 static st_cmd_t rpm_message;
+#endif
 
 	/*
 	There are three different types of CAN modules available:
@@ -44,23 +40,33 @@ static st_cmd_t rpm_message;
 	while(can_get_status(&message) == CAN_STATUS_NOT_COMPLETED);	// wait for a transmit request to come in, and send a response
 	*/
 
+#if START_BY_CAN
 // set up one MOb to receive the engine speed message
 static void rpm_receive_start (void)
 {
-	rpm_message.id.std = RPM_CAN_ID;
-	rpm_message.ctrl.ide = 0;
+	#if RPM_CAN_EXT
+		rpm_message.id.ext = RPM_CAN_ID;
+	#else
+		rpm_message.id.std = RPM_CAN_ID;
+	#endif
+	rpm_message.ctrl.ide = RPM_CAN_EXT;
 	rpm_message.dlc = 8;
 	rpm_message.pt_data = rpm_data;
 	rpm_message.cmd = CMD_RX_DATA_MASKED;
 	can_cmd(&rpm_message);
 }
+#endif
 
 void can_network_init (uint8_t mode)
 {
 	can_init(mode);
+	
+	#if START_BY_CAN
 	rpm_receive_start();
+	#endif
 }
 
+#if START_BY_CAN
 // call every 10ms
 bool can_engine_running (void)
 {
@@ -75,10 +81,9 @@ bool can_engine_running (void)
 	if (age < RPM_TIMEOUT) age++;
 	else rpm = 0;
 
-	if (status == CAN_STATUS_COMPLETED && rpm_message.dlc >= 4)
+	if (status == CAN_STATUS_COMPLETED && rpm_message.dlc >= RPM_CAN_MIN_DLC)
 	{
-		// rpm = raw / 6.4
-		rpm = (uint16_t)((uint32_t) make_u16t(rpm_data[3], rpm_data[2]) * 10 / 64);
+		rpm = (uint16_t)((uint32_t) RPM_RAW(rpm_data) * RPM_MUL / RPM_DIV);
 		age = 0;
 	}
 
@@ -95,6 +100,7 @@ bool can_engine_running (void)
 	}
 	return running;
 }
+#endif
 
 static void can_send (st_cmd_t *message)
 {
