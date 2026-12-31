@@ -52,9 +52,26 @@
 #define CAN_DEBUG				1		// debug message every 250ms
 #define CAN_DEBUG_ID			0x200	// 29 bit ID
 
+// ---- analog output (OUT1) ----
+#define ANALOG_NONE				0
+#define ANALOG_LINEAR			1		// 0.25V = lambda 0.65, 4.8V = lambda 1.30
+#define ANALOG_NARROWBAND		2		// emulates a narrowband sensor, 0.05V..0.85V
+
+#define ANALOG_OUTPUT			ANALOG_LINEAR
+
 // ---- derived values and checks, do not edit ----
 #define USE_CAN_TX		(CAN_PROTOCOL != CAN_PROTOCOL_NONE || CAN_DEBUG)
 #define USE_CAN			(START_BY_CAN || USE_CAN_TX)
+
+#if ANALOG_OUTPUT == ANALOG_NARROWBAND
+#define ANALOG_INVALID_MV	450		// like a cold sensor, 0V would mean lean
+#else
+#define ANALOG_INVALID_MV	0
+#endif
+
+#if ANALOG_OUTPUT != ANALOG_NONE && ANALOG_OUTPUT != ANALOG_LINEAR && ANALOG_OUTPUT != ANALOG_NARROWBAND
+#error "config.h: unknown ANALOG_OUTPUT"
+#endif
 
 #if CAN_PROTOCOL != CAN_PROTOCOL_NONE && CAN_PROTOCOL != CAN_PROTOCOL_AEMNET
 #error "config.h: unknown CAN_PROTOCOL"

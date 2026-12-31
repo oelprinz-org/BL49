@@ -114,7 +114,7 @@ int main(void)
 			{
 				sensor_update_ua(&sensor1, adc2voltage_millis(adc_read_UA()));
 				if (sensor1.LambdaValid) dac_update_output(sensor1.Lambda);
-				else dac_setValue(0);
+				else dac_set_invalid();
 			}
 			else
 			{
@@ -123,7 +123,7 @@ int main(void)
 				sensor1.Lambda = 0;
 				sensor1.O2 = 0;
 				sensor1.Ip = 0;
-				dac_setValue(0);
+				dac_set_invalid();
 			}
 			
 			#if CAN_PROTOCOL == CAN_PROTOCOL_AEMNET
@@ -140,7 +140,7 @@ int main(void)
 			{
 				cj125_pump_off();
 				heater_setVoltage(0);
-				dac_setValue(0);
+				dac_set_invalid();
 				led1_setState(OFF);
 			}
 			
@@ -179,7 +179,7 @@ int main(void)
 			else if (!sensor_enabled() && sensor1.SensorStatus != RESET)
 			{
 				sensor_shutdown();
-				dac_setValue(0);
+				dac_set_invalid();
 				led1_setState(OFF);
 			}
 			
