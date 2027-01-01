@@ -2,16 +2,36 @@
 
 Wideband Lambda Controller with Bosch CJ125 and LSU 4.9 with 0-5V output and CAN-Bus Interface
 
-Feature list
+## Feature list
 
-- CAN output, compatible with AEM X-Series UEGO
-- analog output for lambda 0.65 to 1.3 (0.25v to 4.8V)
-- debug messages over CAN (pid, heater status, diag registers, ...)
-- activatable via TTL input (INPUT 1)
-- fast: 10ms refresh rate (reading the probe, calculation lambda and O2, sending CAN message and setting analog output)
+- CAN output: AEMnet (X-Series UEGO), ID selectable from 0x180 to 0x18F
+- Optional CAN debug message (Ur, Ur reference, heater duty, CJ125 diagnostics)
+- Works without CAN (activation by IN1, analog output only)
+- Analog output:
+  - linear (0.25 V to 4.8 V for lambda 0.65 to 1.30)
+  - narrowband sensor emulation
+- Compile-time configuration in `config.h`
+- Activation by IN1, by engine speed on CAN (default: BMW E46 DME1, 0x316), or both
+- Fast: 10ms refresh rate (reading the probe, calculation lambda and O2, sending CAN message and setting analog output)
 - Bosch recommended heating strategy
+- Sensor and heater diagnostics with status and fault reporting on CAN
+- Watchdog (250 ms)
 
-## 04.01.2023 - Current status of firmware development
+## 31.12.2026 - Current status of firmware development
+
+**Fixed:**
+
+- MCU did not start without a connected debugger (floating SPI SS pin PD3)
+- Heater voltage is now calculated as RMS value (duty = (Veff / Vbat)²); the sensor was heated too fast before
+- Heater is limited to 12 V effective and is switched off on any fault, with automatic restart after 5 s without fault
+- Closed-loop control starts only when the sensor is hot (measured via Ur), no longer after a fixed time
+- Pump current is enabled only when the sensor is hot; the 20 µA reference current required by the LSU 4.9 is now active
+- CJ125 calibration uses the same amplification (V = 8) as the measurement, and the reference values are checked for plausibility
+- Heating stops if the sensor does not get hot within 30 s, or if Ur is out of range for 10 s
+- Lambda is only reported as valid when the sensor is hot, stable and free of faults
+- A blocked CAN bus no longer stalls the firmware (3 ms transmit timeout)
+
+## 04.01.2023 - old
 
 - analog output for lambda 0.65 to 1.3 (0.25v to 4.8V): done
 - CAN output (AEM X-Series UEGO protocol): done
@@ -60,7 +80,7 @@ Bosch numbers beginning with **0 258 007** are *LSU 4.2* probes and will not fit
 |1|red|Pump current APE|IP|
 |2|yellow|Virtual ground IPN|VM|
 |3|white|Heater voltage H-|Uh-|
-|4|grey|Heater voltaget H+|Uh+|
+|4|grey|Heater voltage H+|Uh+|
 |5|green|Trim Resistor RT|IA|
 |6|black|Nernst voltage UN|RE|
 
