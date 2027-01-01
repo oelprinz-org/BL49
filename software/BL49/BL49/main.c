@@ -9,6 +9,7 @@
 #include <avr/interrupt.h>
 #include <avr/wdt.h>
 
+#include "config.h"
 #include "helpers.h"
 #include "adc/adc.h"
 #include "dac/dac.h"
@@ -25,12 +26,20 @@ uint8_t warmupCounter = 0;
 uint8_t validCounter = 0;
 uint8_t lostCounter = 0;
 
+#if START_BY_CAN
 static bool engineRunning = false;
+#endif
 
-// enabled by IN1 or by a running engine
+// activation sources are selected in config.h
 static bool sensor_enabled (void)
 {
-	return isActive() || engineRunning;
+	#if START_BY_IN1
+	if (isActive()) return true;
+	#endif
+	#if START_BY_CAN
+	if (engineRunning) return true;
+	#endif
+	return false;
 }
 
 static bool calibrate_sensor (void)
@@ -84,7 +93,9 @@ int main(void)
 
 	sensor_update_status();
 	
-	can_network_init(1);
+	#if USE_CAN
+		can_network_init(1);
+	#endif
 	
 	init_1ms_timer();
 	wdt_enable(WDTO_250MS);
@@ -95,13 +106,15 @@ int main(void)
 		{
 			bit_clear(TIMER_TASKS, BIT_TIMER_10ms);
 			wdt_reset();
+			#if START_BY_CAN
 			engineRunning = can_engine_running();
+			#endif
 			
 			if (sensor1.SensorStatus == RUN && sensor1.SystemVoltageOK == true && sensor1.SensorFaultState == OK)
 			{
 				sensor_update_ua(&sensor1, adc2voltage_millis(adc_read_UA()));
 				if (sensor1.LambdaValid) dac_update_output(sensor1.Lambda);
-				else dac_setValue(0);
+				else dac_set_invalid();
 			}
 			else
 			{
@@ -110,10 +123,12 @@ int main(void)
 				sensor1.Lambda = 0;
 				sensor1.O2 = 0;
 				sensor1.Ip = 0;
-				dac_setValue(0);
+				dac_set_invalid();
 			}
 			
-			can_send_aem_message(sensor1);
+			#if CAN_PROTOCOL == CAN_PROTOCOL_AEMNET
+				can_send_aem_message(sensor1);
+			#endif
 		}
 		
 		if (bit_check(TIMER_TASKS, BIT_TIMER_100ms))
@@ -125,7 +140,7 @@ int main(void)
 			{
 				cj125_pump_off();
 				heater_setVoltage(0);
-				dac_setValue(0);
+				dac_set_invalid();
 				led1_setState(OFF);
 			}
 			
@@ -164,7 +179,7 @@ int main(void)
 			else if (!sensor_enabled() && sensor1.SensorStatus != RESET)
 			{
 				sensor_shutdown();
-				dac_setValue(0);
+				dac_set_invalid();
 				led1_setState(OFF);
 			}
 			
@@ -179,7 +194,9 @@ int main(void)
 		{
 			bit_clear(TIMER_TASKS, BIT_TIMER_250ms);
 			
-			can_send_debug_message(sensor1.Ur_ref_raw, adcValue, pid, sensor1.Signature, sensor1.diagRegister);
+			#if CAN_DEBUG
+				can_send_debug_message(sensor1.Ur_ref_raw, adcValue, pid, sensor1.Signature, sensor1.diagRegister);
+			#endif
 			
 			if (sensor_enabled() && sensor1.SensorStatus == WARMING_UP && sensor1.SystemVoltageOK && sensor1.SensorFaultState == OK)
 			{
