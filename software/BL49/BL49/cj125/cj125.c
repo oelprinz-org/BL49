@@ -7,6 +7,66 @@
 
 #include "cj125.h"
 #include "../helpers.h"
+#include "../board/board.h"
+
+static inline void select_slave (void)
+{
+	PORTD &= ~(1 << PIND5);
+}
+
+static inline void deselect_slave (void)
+{
+	PORTD |= (1 << PIND5);
+}
+
+
+void spi_init (void)
+{
+	// important: PD3 is SPI SS-pin. PD5 is MY /CS-Pin for CJ125
+	PORTD |= (1 << PIND3)|(1 << PIND5);
+	DDRD |= (1 << PIND3)|(1 << PIND5);
+	
+	// mosi (pb1) and sck (pb7) are outputs
+	DDRB |= (1 << PINB1)|(1 << PINB7);
+	
+	// 2MHz, divider 8, spi mode 1 (cpol = 0, cpha = 1):
+	SPCR = (1 << SPE)|(1 << MSTR)|(1 << CPHA)|(1 << SPR0);
+	SPSR = (1 << SPI2X);
+}
+
+uint16_t spi_read_write (uint16_t data)
+{
+	select_slave();
+	uint8_t byte1, byte2;
+	
+	SPDR = (data >> 8);
+	while(!(SPSR & (1<<SPIF)));
+	byte1 = SPDR;
+	byte1 &= ~((1 << 7)|(1 << 6));	// clear two most significant bits in control byte because of don't care, cj125 manual, page 16
+	
+	SPDR = (data & 0xFF);
+	while(!(SPSR & (1<<SPIF)));
+	byte2 = SPDR;
+	
+	deselect_slave();
+	
+	uint16_t retVal = make_u16t (byte1, byte2);
+	
+	return (uint16_t)retVal;
+}
+
+tcj125_command_status cj125_init (void)
+{
+	uint8_t signature = 0;
+	tcj125_command_status status;
+	
+	spi_init();
+	
+	status = cj125_readSignature (&signature);
+	
+	return status;
+}
+
 
 tcj125_command_status cj125_sreset (void)
 {
@@ -168,4 +228,16 @@ tcj125_command_status cj125_read_init2_register (uint16_t *reg)
 	*reg = statusReg;
 	
 	return COMMAND_VALID;
+}
+
+void cj125_pump_on (void)
+{
+	spi_read_write(CJ125_WR_IREF_20UA);
+	spi_read_write(CJ125_WR_MODE_V8);
+}
+
+void cj125_pump_off (void)
+{
+	spi_read_write(CJ125_WR_MODE_V8_OFF);
+	spi_read_write(CJ125_WR_IREF_OFF);
 }

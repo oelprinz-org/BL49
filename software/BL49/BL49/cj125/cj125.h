@@ -11,7 +11,6 @@
 
 #include <avr/io.h>
 #include "cj125_registers.h"
-#include "../spi/spi.h"
 
 typedef enum
 {
@@ -26,6 +25,7 @@ typedef enum
 	, NORMAL_V17
 } tcj125_mode;
 
+tcj125_command_status cj125_init (void);
 tcj125_command_status cj125_sreset (void);
 tcj125_command_status cj125_readSignature (uint8_t *sig);
 tcj125_command_status cj125_readStatus (uint8_t *diagRegister);
@@ -36,5 +36,8 @@ tcj125_command_status cj125_get_mode (tcj125_mode *mode);
 
 tcj125_command_status cj125_read_init1_register (uint16_t *reg);
 tcj125_command_status cj125_read_init2_register (uint16_t *reg);
+
+void cj125_pump_on (void);
+void cj125_pump_off (void);
 
 #endif /* CJ125_H_ */

@@ -11,6 +11,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <math.h>
 
 static __inline uint16_t __bswap_16(uint16_t __x)
 {
@@ -57,12 +58,23 @@ static __inline uint8_t __high(uint16_t __x)
 
 static __inline uint16_t __voltage2duty_cycle(uint16_t _targetVoltageMillis, uint16_t _supplyVoltageMillis, uint16_t _steps)
 {
-	return (uint16_t)(((float)_targetVoltageMillis / (float)_supplyVoltageMillis) * _steps - 1);
+	// no valid supply voltage: heater off
+	if (_supplyVoltageMillis == 0) return 0;
+
+	// cannot exceed supply voltage: 100%
+	if (_targetVoltageMillis >= _supplyVoltageMillis) return _steps - 1;
+
+	// RMS value: duty = (Veff / Vbat)^2
+	float ratio = (float)_targetVoltageMillis / (float)_supplyVoltageMillis;
+	uint16_t duty = (uint16_t)(ratio * ratio * _steps);
+
+	return (duty > 0) ? duty - 1 : 0;
 }
 
 static __inline uint16_t __duty_cycle2voltage(uint16_t _supplyVoltageMillis, uint16_t _dutyCycle, uint16_t _steps)
 {
-	return ((float) _supplyVoltageMillis / (float) _steps) *_dutyCycle;
+	// inverse: Veff = Vbat * sqrt(duty)
+	return (uint16_t)((float)_supplyVoltageMillis * sqrt((float)_dutyCycle / (float)_steps));
 }
 
 

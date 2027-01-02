@@ -40,6 +40,7 @@ typedef union
 
 
 void can_network_init (uint8_t mode);
+bool can_engine_running (void);
 void can_send_aem_message(tSensor sensor);
 void can_send_debug_message(uint16_t ur_ref_raw, uint16_t ur_raw, uint8_t pid, uint8_t signature, uint8_t diagRegister);
 

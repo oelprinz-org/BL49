@@ -159,10 +159,10 @@
       <Window_Position>
         <Visibility>SHOWNORMAL</Visibility>
         <WindowPlacement>HIDE</WindowPlacement>
-        <Top>377</Top>
+        <Top>337</Top>
         <Left>534</Left>
         <Right>1881</Right>
-        <Bottom>993</Bottom>
+        <Bottom>953</Bottom>
       </Window_Position>
       <COLUMN_WIDTH>
         <MESSAGE_COLUMN>266</MESSAGE_COLUMN>
@@ -175,10 +175,10 @@
       <Window_Position>
         <Visibility>SHOWNORMAL</Visibility>
         <WindowPlacement>HIDE</WindowPlacement>
-        <Top>-10</Top>
+        <Top>-50</Top>
         <Left>10</Left>
         <Right>500</Right>
-        <Bottom>220</Bottom>
+        <Bottom>180</Bottom>
       </Window_Position>
       <COLUMN_WIDTH>
         <MESSAGE_COLUMN>94</MESSAGE_COLUMN>
@@ -191,10 +191,10 @@
       <Window_Position>
         <Visibility>SHOWNORMAL</Visibility>
         <WindowPlacement>HIDE</WindowPlacement>
-        <Top>-10</Top>
+        <Top>-50</Top>
         <Left>10</Left>
         <Right>500</Right>
-        <Bottom>220</Bottom>
+        <Bottom>180</Bottom>
       </Window_Position>
       <COLUMN_WIDTH>
         <MESSAGE_COLUMN>94</MESSAGE_COLUMN>
@@ -361,7 +361,7 @@
       </GRAPH_ELEMENT>
       <Window_Position>
         <Visibility>SHOWNORMAL</Visibility>
-        <Window_Position>SHOWNORMAL</Window_Position>
+        <Window_Position>HIDE</Window_Position>
         <Top>8</Top>
         <Left>99</Left>
         <Bottom>854</Bottom>

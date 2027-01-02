@@ -51,10 +51,15 @@ Module.symvers
 Mkfile.old
 dkms.conf
 
-# Atmel Studio additionals files:
+# Atmel Studio additionals files and settings:
 *.lss
 *.elf
 *.eep
 *.srec
 *.usersignatures
 .vs/
+*.atsuo
+
+# Atmel Studio build output
+[Dd]ebug/
+[Rr]elease/
